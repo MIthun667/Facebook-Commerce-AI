@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg17
+    container_name: facebook-commerce-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: facebook_commerce
+      POSTGRES_USER: facebook_commerce
+      POSTGRES_PASSWORD: facebook_commerce_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - facebook_commerce_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U facebook_commerce -d facebook_commerce"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: facebook-commerce-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes
+    ports:
+      - "6380:6379"
+    volumes:
+      - facebook_commerce_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  facebook_commerce_postgres_data:
+  facebook_commerce_redis_data:
