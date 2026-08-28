@@ -8,6 +8,7 @@ from app.core.config import settings
 from app.core.redis import close_redis, redis_client
 from app.db.session import engine
 from app.modules.auth.router import router as auth_router
+from app.modules.products.router import router as commerce_router
 
 
 @asynccontextmanager
@@ -26,6 +27,7 @@ app = FastAPI(
 )
 
 app.include_router(auth_router)
+app.include_router(commerce_router)
 
 app.add_middleware(
     CORSMiddleware,
