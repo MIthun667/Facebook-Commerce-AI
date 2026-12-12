@@ -1,3 +1,5 @@
+from typing import Any
+
 import httpx
 
 from app.core.config import settings
@@ -13,25 +15,61 @@ class OllamaProvider(LLMProvider):
         self,
         messages: list[dict],
     ) -> str:
+        result = await self.chat_with_tools(
+            messages=messages,
+            tools=[],
+        )
+
+        return result["content"]
+
+    async def chat_with_tools(
+        self,
+        messages: list[dict],
+        tools: list[dict],
+    ) -> dict[str, Any]:
         if not self.model:
             raise RuntimeError(
                 "OLLAMA_MODEL is not configured."
             )
 
+        payload: dict[str, Any] = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False,
+        }
+
+        if tools:
+            payload["tools"] = tools
+
         async with httpx.AsyncClient(
-            timeout=120.0
+            timeout=120.0,
         ) as client:
             response = await client.post(
                 f"{self.base_url}/api/chat",
-                json={
-                    "model": self.model,
-                    "messages": messages,
-                    "stream": False,
-                },
+                json=payload,
             )
 
             response.raise_for_status()
 
             data = response.json()
 
-            return data["message"]["content"]
+        message = data.get(
+            "message",
+            {},
+        )
+
+        return {
+            "role": message.get(
+                "role",
+                "assistant",
+            ),
+            "content": message.get(
+                "content",
+                "",
+            ),
+            "tool_calls": message.get(
+                "tool_calls",
+                [],
+            ),
+            "raw": data,
+        }

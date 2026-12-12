@@ -1,5 +1,7 @@
 from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.db.session import get_db
 from app.modules.ai.service import business_chat
 from app.modules.auth.dependencies import (
     CurrentTenantContext,
@@ -23,11 +25,13 @@ router = APIRouter(
 )
 async def chat_endpoint(
     payload: BusinessChatRequest,
+    db: AsyncSession = Depends(get_db),
     context: CurrentTenantContext = Depends(
         get_current_context
     ),
 ):
     return await business_chat(
-        context,
-        payload.message,
+        db=db,
+        context=context,
+        message=payload.message,
     )

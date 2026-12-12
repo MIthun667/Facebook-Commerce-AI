@@ -1,3 +1,4 @@
+import type { BusinessAIResponse } from "@/types/ai";
 import type {
   AuthContext,
   ProductDetail,
@@ -50,4 +51,38 @@ export function getProduct(
     `/commerce/products/${productId}`,
     token,
   );
+}
+
+
+
+export async function sendBusinessMessage(
+  token: string,
+  message: string,
+): Promise<BusinessAIResponse> {
+  const response = await fetch(
+    `${API_URL}/ai/chat`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        message,
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    const body = await response
+      .json()
+      .catch(() => null);
+
+    throw new Error(
+      body?.detail ??
+        `AI request failed with status ${response.status}`,
+    );
+  }
+
+  return response.json();
 }
